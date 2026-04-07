@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bug Tracker — Client Portal</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff; --bg2: #f5f5f3; --bg3: #eeece8;
+    --text: #1a1a18; --text2: #6b6b67; --text3: #a0a09c;
+    --border: rgba(0,0,0,0.1); --border2: rgba(0,0,0,0.18);
+    --radius: 8px; --radius-lg: 12px;
+    --blue-bg: #E6F1FB; --blue-text: #0C447C;
+    --amber-bg: #FAEEDA; --amber-text: #633806;
+    --green-bg: #EAF3DE; --green-text: #27500A;
+    --gray-bg: #F1EFE8; --gray-text: #444441;
+    --red-bg: #FCEBEB; --red-text: #501313;
+    --coral-bg: #FAECE7; --coral-text: #4A1B0C;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; color: var(--text); background: var(--bg3); min-height: 100vh; }
+  .shell { max-width: 960px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 10px; }
+  .app-title { font-size: 20px; font-weight: 600; }
+  .client-tag { font-size: 12px; padding: 3px 10px; border-radius: 20px; background: var(--bg2); color: var(--text2); border: 0.5px solid var(--border2); }
+  button { font-family: inherit; cursor: pointer; }
+  .btn-primary { background: var(--text); color: var(--bg); border: none; border-radius: var(--radius); padding: 8px 16px; font-size: 13px; font-weight: 500; }
+  .btn-primary:hover { opacity: .85; }
+  .btn-outline { background: transparent; color: var(--text2); border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 8px 16px; font-size: 13px; }
+  .btn-outline:hover { background: var(--bg2); }
+  .metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .metric { background: var(--bg); border-radius: var(--radius); padding: 14px; border: 0.5px solid var(--border); }
+  .metric-label { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+  .metric-val { font-size: 24px; font-weight: 600; }
+  .filters { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
+  .filters input, .filters select { font-size: 13px; padding: 7px 10px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); font-family: inherit; }
+  .filters input { flex: 1; min-width: 180px; }
+  .bug-list { display: flex; flex-direction: column; gap: 8px; }
+  .bug-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; }
+  .bug-card.is-critical { border-left: 3px solid #E24B4A; border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+  .bug-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .bug-title { font-weight: 500; font-size: 14px; flex: 1; }
+  .bug-desc { font-size: 13px; color: var(--text2); margin-top: 6px; line-height: 1.5; }
+  .bug-meta { display: flex; gap: 6px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 20px; }
+  .b-open { background: var(--blue-bg); color: var(--blue-text); }
+  .b-in-progress { background: var(--amber-bg); color: var(--amber-text); }
+  .b-resolved { background: var(--green-bg); color: var(--green-text); }
+  .b-closed { background: var(--gray-bg); color: var(--gray-text); }
+  .b-critical { background: var(--red-bg); color: var(--red-text); }
+  .b-high { background: var(--coral-bg); color: var(--coral-text); }
+  .b-medium { background: var(--amber-bg); color: var(--amber-text); }
+  .b-low { background: var(--green-bg); color: var(--green-text); }
+  .b-tag { background: var(--bg2); color: var(--text2); }
+  .bug-date { font-size: 12px; color: var(--text3); }
+  .bug-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .btn-sm { font-size: 12px; padding: 4px 10px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: transparent; color: var(--text2); }
+  .btn-sm:hover { background: var(--bg2); }
+  .btn-del { color: #A32D2D; border-color: #F7C1C1; }
+  .btn-del:hover { background: var(--red-bg); }
+  .avatar { width: 20px; height: 20px; border-radius: 50%; background: var(--blue-bg); display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; color: var(--blue-text); flex-shrink: 0; vertical-align: middle; }
+  .empty { text-align: center; padding: 4rem 1rem; color: var(--text3); }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 1rem; overflow-y: auto; }
+  .modal { background: var(--bg); border-radius: var(--radius-lg); border: 0.5px solid var(--border); padding: 1.5rem; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; }
+  .modal.wide { max-width: 640px; }
+  .modal-title { font-size: 16px; font-weight: 600; margin-bottom: 1.25rem; }
+  .field { margin-bottom: 13px; }
+  .field label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 5px; }
+  .field input, .field select, .field textarea { width: 100%; font-size: 13px; padding: 8px 10px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); font-family: inherit; }
+  .field textarea { resize: vertical; min-height: 80px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.25rem; }
+  .btn-cancel { padding: 8px 16px; font-size: 13px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: transparent; color: var(--text2); }
+  .section-hd { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; margin: 1.25rem 0 .6rem; }
+  .activity-feed { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
+  .activity-item { display: flex; gap: 10px; align-items: flex-start; }
+  .act-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border2); flex-shrink: 0; margin-top: 5px; }
+  .act-dot.is-comment { background: #378ADD; }
+  .act-dot.is-status { background: #639922; }
+  .act-text { font-size: 13px; color: var(--text2); line-height: 1.5; }
+  .act-time { font-size: 11px; color: var(--text3); }
+  .comment-row { display: flex; gap: 8px; margin-top: 10px; }
+  .comment-row input { flex: 1; font-size: 13px; padding: 8px 10px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); font-family: inherit; }
+  .detail-field { display: flex; gap: 8px; font-size: 13px; margin-bottom: 6px; }
+  .detail-field .lbl { color: var(--text2); min-width: 88px; flex-shrink: 0; }
+  .status-change { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 1rem; }
+  .status-change select { font-size: 13px; padding: 7px 10px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); font-family: inherit; }
+  @media (max-width: 600px) {
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .two-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="top-bar">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="app-title">Bug tracker</div>
+      <span class="client-tag">Client portal</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn-outline" onclick="exportCSV()">Export CSV</button>
+      <button class="btn-primary" onclick="openAdd()">+ Log bug</button>
+    </div>
+  </div>
+  <div id="metrics"></div>
+  <div class="filters">
+    <input id="search-input" placeholder="Search bugs..." oninput="renderList()">
+    <select id="filter-status" onchange="renderList()">
+      <option value="all">All statuses</option>
+      <option value="open">Open</option>
+      <option value="in-progress">In progress</option>
+      <option value="resolved">Resolved</option>
+      <option value="closed">Closed</option>
+    </select>
+    <select id="filter-priority" onchange="renderList()">
+      <option value="all">All priorities</option>
+      <option value="critical">Critical</option>
+      <option value="high">High</option>
+      <option value="medium">Medium</option>
+      <option value="low">Low</option>
+    </select>
+  </div>
+  <div id="bug-list"></div>
+</div>
+
+<div id="form-modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeForm()">
+  <div class="modal">
+    <div class="modal-title" id="form-title">Log new bug</div>
+    <div class="field"><label>Title *</label><input id="f-title" placeholder="Short description of the bug"></div>
+    <div class="field"><label>Description</label><textarea id="f-desc" placeholder="Steps to reproduce, expected vs actual behavior..."></textarea></div>
+    <div class="two-col">
+      <div class="field"><label>Reporter</label><input id="f-reporter" placeholder="Full name"></div>
+      <div class="field"><label>Assignee</label><input id="f-assignee" placeholder="Leave blank if unassigned"></div>
+    </div>
+    <div class="two-col">
+      <div class="field"><label>Status</label>
+        <select id="f-status">
+          <option value="open">Open</option>
+          <option value="in-progress">In progress</option>
+          <option value="resolved">Resolved</option>
+          <option value="closed">Closed</option>
+        </select>
+      </div>
+      <div class="field"><label>Priority</label>
+        <select id="f-priority">
+          <option value="critical">Critical</option>
+          <option value="high">High</option>
+          <option value="medium" selected>Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="field"><label>Date</label><input id="f-date" type="date"></div>
+      <div class="field"><label>Tags (comma-separated)</label><input id="f-tags" placeholder="auth, mobile, ui..."></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeForm()">Cancel</button>
+      <button class="btn-primary" onclick="saveBug()">Save bug</button>
+    </div>
+  </div>
+</div>
+
+<div id="detail-modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeDetail()">
+  <div class="modal wide">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px">
+      <div class="modal-title" style="margin:0" id="d-title"></div>
+      <button class="btn-sm" onclick="closeDetail()">Close</button>
+    </div>
+    <div id="d-badges" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px"></div>
+    <div id="d-desc" style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:12px"></div>
+    <div class="two-col" id="d-meta" style="margin-bottom:4px"></div>
+    <div class="status-change">
+      <select id="d-status-sel" onchange="changeStatus(this.value)">
+        <option value="open">Open</option>
+        <option value="in-progress">In progress</option>
+        <option value="resolved">Resolved</option>
+        <option value="closed">Closed</option>
+      </select>
+      <button class="btn-sm" onclick="editFromDetail()">Edit details</button>
+    </div>
+    <div class="section-hd">Activity</div>
+    <div class="activity-feed" id="d-activity"></div>
+    <div class="comment-row">
+      <input id="d-comment" placeholder="Add a comment..." onkeydown="if(event.key==='Enter')postComment()">
+      <button class="btn-sm" onclick="postComment()">Post</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const LS = 'bugtracker_v2';
+let bugs = [], nid = 1, editId = null, detailId = null;
+
+function load() {
+  try { const d = JSON.parse(localStorage.getItem(LS)||'{}'); bugs = d.bugs||[]; nid = d.nid||bugs.length+1; } catch(e) {}
+  if (!bugs.length) seed();
+  render();
+}
+function save() { try { localStorage.setItem(LS, JSON.stringify({bugs,nid})); } catch(e) {} }
+function seed() {
+  bugs = [
+    {id:1,title:'Login fails on Safari 17',description:'Users on Safari 17 cannot log in — form submission silently fails with no error message.',status:'open',priority:'critical',reporter:'Jane M.',assignee:'Alex B.',date:'2026-04-05',tags:'auth,safari',activity:[{type:'created',text:'Bug logged by Jane M.',time:'2026-04-05T09:10:00Z'}]},
+    {id:2,title:'Invoice PDF missing line items',description:'PDF export omits the last line item in orders with 10 or more items.',status:'in-progress',priority:'high',reporter:'Tom K.',assignee:'Priya S.',date:'2026-04-03',tags:'pdf,billing',activity:[{type:'created',text:'Bug logged by Tom K.',time:'2026-04-03T14:00:00Z'},{type:'comment',text:'Priya S.: Reproducing locally now.',time:'2026-04-04T10:22:00Z'}]},
+    {id:3,title:'Dashboard chart blank on mobile',description:'Revenue chart is blank on iOS Chrome and Firefox Mobile.',status:'open',priority:'medium',reporter:'Priya S.',assignee:'',date:'2026-04-06',tags:'mobile,ui',activity:[{type:'created',text:'Bug logged by Priya S.',time:'2026-04-06T08:55:00Z'}]},
+    {id:4,title:'CSV export encoding issue',description:'Exports use Windows-1252 instead of UTF-8, breaking special characters.',status:'resolved',priority:'low',reporter:'Alex B.',assignee:'Tom K.',date:'2026-03-28',tags:'export',activity:[{type:'created',text:'Bug logged by Alex B.',time:'2026-03-28T11:00:00Z'},{type:'status',text:'Status changed from open to resolved.',time:'2026-04-01T15:30:00Z'}]},
+  ]; nid=5; save();
+}
+function fD(d){return d?new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):''}
+function fT(t){return new Date(t).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}
+function ini(n){return n?n.split(' ').map(p=>p[0]).join('').slice(0,2).toUpperCase():'?'}
+function filtered(){
+  const s=(document.getElementById('search-input')?.value||'').toLowerCase();
+  const fs=document.getElementById('filter-status')?.value||'all';
+  const fp=document.getElementById('filter-priority')?.value||'all';
+  return bugs.filter(b=>{
+    if(fs!=='all'&&b.status!==fs)return false;
+    if(fp!=='all'&&b.priority!==fp)return false;
+    if(s&&!b.title.toLowerCase().includes(s)&&!(b.description||'').toLowerCase().includes(s))return false;
+    return true;
+  });
+}
+function render(){renderMetrics();renderList();}
+function renderMetrics(){
+  const t=bugs.length,o=bugs.filter(b=>b.status==='open').length,i=bugs.filter(b=>b.status==='in-progress').length,r=bugs.filter(b=>b.status==='resolved'||b.status==='closed').length;
+  document.getElementById('metrics').innerHTML=`<div class="metrics">
+    <div class="metric"><div class="metric-label">Total bugs</div><div class="metric-val">${t}</div></div>
+    <div class="metric"><div class="metric-label">Open</div><div class="metric-val" style="color:#185FA5">${o}</div></div>
+    <div class="metric"><div class="metric-label">In progress</div><div class="metric-val" style="color:#854F0B">${i}</div></div>
+    <div class="metric"><div class="metric-label">Resolved</div><div class="metric-val" style="color:#3B6D11">${r}</div></div>
+  </div>`;
+}
+function renderList(){
+  const list=filtered(), el=document.getElementById('bug-list');
+  if(!list.length){el.innerHTML='<div class="empty">No bugs match your filters.</div>';return;}
+  el.innerHTML=list.map(b=>{
+    const cc=(b.activity||[]).filter(a=>a.type==='comment').length;
+    const tags=(b.tags||'').split(',').filter(t=>t.trim()).map(t=>`<span class="badge b-tag">${t.trim()}</span>`).join('');
+    const av=b.assignee?`<span class="avatar">${ini(b.assignee)}</span><span style="font-size:12px;color:var(--text2)">${b.assignee}</span>`:'';
+    return`<div class="bug-card${b.priority==='critical'?' is-critical':''}">
+      <div class="bug-header">
+        <div class="bug-title">#${b.id} — ${b.title}</div>
+        <div class="bug-actions">
+          <button class="btn-sm" onclick="openDetail(${b.id})">View</button>
+          <button class="btn-sm" onclick="openEdit(${b.id})">Edit</button>
+          <button class="btn-sm btn-del" onclick="del(${b.id})">Delete</button>
+        </div>
+      </div>
+      <div class="bug-desc">${b.description}</div>
+      <div class="bug-meta">
+        <span class="badge b-${b.status.replace(' ','-')}">${b.status}</span>
+        <span class="badge b-${b.priority}">${b.priority}</span>
+        ${av}<span class="bug-date">${b.reporter} · ${fD(b.date)}</span>
+        ${cc?`<span style="font-size:12px;color:var(--text3)">${cc} comment${cc!==1?'s':''}</span>`:''}
+        ${tags}
+      </div>
+    </div>`;
+  }).join('');
+}
+function openAdd(){
+  editId=null;
+  document.getElementById('form-title').textContent='Log new bug';
+  ['f-title','f-desc','f-reporter','f-assignee','f-tags'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-status').value='open';
+  document.getElementById('f-priority').value='medium';
+  document.getElementById('f-date').value=new Date().toISOString().slice(0,10);
+  document.getElementById('form-modal').style.display='flex';
+}
+function openEdit(id){
+  const b=bugs.find(b=>b.id===id);if(!b)return;
+  editId=id;
+  document.getElementById('form-title').textContent='Edit bug';
+  document.getElementById('f-title').value=b.title;
+  document.getElementById('f-desc').value=b.description||'';
+  document.getElementById('f-reporter').value=b.reporter||'';
+  document.getElementById('f-assignee').value=b.assignee||'';
+  document.getElementById('f-status').value=b.status;
+  document.getElementById('f-priority').value=b.priority;
+  document.getElementById('f-date').value=b.date||'';
+  document.getElementById('f-tags').value=b.tags||'';
+  document.getElementById('form-modal').style.display='flex';
+}
+function closeForm(){document.getElementById('form-modal').style.display='none';}
+function saveBug(){
+  const title=document.getElementById('f-title').value.trim();
+  if(!title){alert('Title is required.');return;}
+  const data={title,description:document.getElementById('f-desc').value.trim(),reporter:document.getElementById('f-reporter').value.trim(),assignee:document.getElementById('f-assignee').value.trim(),status:document.getElementById('f-status').value,priority:document.getElementById('f-priority').value,date:document.getElementById('f-date').value,tags:document.getElementById('f-tags').value.trim()};
+  if(editId===null){bugs.unshift({id:nid++,...data,activity:[{type:'created',text:`Bug logged by ${data.reporter||'unknown'}.`,time:new Date().toISOString()}]});}
+  else{const b=bugs.find(b=>b.id===editId);if(b)Object.assign(b,data);}
+  save();closeForm();render();
+}
+function del(id){if(!confirm('Delete this bug permanently?'))return;bugs=bugs.filter(b=>b.id!==id);save();render();}
+function openDetail(id){
+  detailId=id;refreshDetail();
+  document.getElementById('detail-modal').style.display='flex';
+}
+function refreshDetail(){
+  const b=bugs.find(b=>b.id===detailId);if(!b)return;
+  document.getElementById('d-title').textContent=`#${b.id} — ${b.title}`;
+  const av=b.assignee?`<span class="avatar">${ini(b.assignee)}</span><span style="font-size:12px;color:var(--text2);margin-left:4px">${b.assignee}</span>`:'';
+  document.getElementById('d-badges').innerHTML=`<span class="badge b-${b.status.replace(' ','-')}">${b.status}</span><span class="badge b-${b.priority}">${b.priority}</span>${av}`;
+  document.getElementById('d-desc').textContent=b.description||'No description.';
+  document.getElementById('d-meta').innerHTML=`
+    <div class="detail-field"><span class="lbl">Reporter</span><span>${b.reporter||'—'}</span></div>
+    <div class="detail-field"><span class="lbl">Assignee</span><span>${b.assignee||'Unassigned'}</span></div>
+    <div class="detail-field"><span class="lbl">Date</span><span>${fD(b.date)}</span></div>
+    <div class="detail-field"><span class="lbl">Tags</span><span>${b.tags||'—'}</span></div>`;
+  document.getElementById('d-status-sel').value=b.status;
+  const act=b.activity||[];
+  const feed=document.getElementById('d-activity');
+  feed.innerHTML=act.length===0?'<div style="font-size:13px;color:var(--text3)">No activity yet.</div>':act.map(a=>`<div class="activity-item"><div class="act-dot${a.type==='comment'?' is-comment':a.type==='status'?' is-status':''}"></div><div><div class="act-text">${a.text}</div><div class="act-time">${fT(a.time)}</div></div></div>`).join('');
+  feed.scrollTop=feed.scrollHeight;
+}
+function closeDetail(){document.getElementById('detail-modal').style.display='none';detailId=null;}
+function editFromDetail(){const id=detailId;closeDetail();openEdit(id);}
+function changeStatus(status){
+  const b=bugs.find(b=>b.id===detailId);if(!b)return;
+  const old=b.status;if(old===status)return;
+  b.status=status;
+  (b.activity=b.activity||[]).push({type:'status',text:`Status changed from ${old} to ${status}.`,time:new Date().toISOString()});
+  save();render();refreshDetail();
+}
+function postComment(){
+  const inp=document.getElementById('d-comment'),text=inp.value.trim();
+  if(!text)return;
+  const b=bugs.find(b=>b.id===detailId);if(!b)return;
+  (b.activity=b.activity||[]).push({type:'comment',text,time:new Date().toISOString()});
+  inp.value='';save();render();refreshDetail();
+}
+function exportCSV(){
+  const cols=['ID','Title','Description','Status','Priority','Reporter','Assignee','Date','Tags'];
+  const rows=bugs.map(b=>[b.id,`"${(b.title||'').replace(/"/g,'""')}"`,`"${(b.description||'').replace(/"/g,'""')}"`,b.status,b.priority,b.reporter||'',b.assignee||'',b.date||'',b.tags||''].join(','));
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent([cols.join(','),...rows].join('\n'));
+  a.download=`bugs-${new Date().toISOString().slice(0,10)}.csv`;a.click();
+}
+load();
+</script>
+</body>
+</html>
